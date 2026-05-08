@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Secure Banking App</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #dfe9f3, #ffffff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            width: 350px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 95%;
+            padding: 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #218838;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .box {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #f1f8ff;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>SECURE BANK LOGIN</h2>
+
+    <!-- Login Step -->
+    <div id="loginBox">
+        <input type="text" id="username" placeholder="Enter Username">
+        <input type="password" id="password" placeholder="Enter Password">
+        <button onclick="login()">Login</button>
+        <p id="loginMsg"></p>
+    </div>
+
+    <!-- OTP Step -->
+    <div id="otpBox" class="hidden">
+        <div class="box">
+            <p>Enter OTP sent to your device</p>
+            <input type="number" id="otpInput" placeholder="Enter OTP">
+            <button onclick="verifyOTP()">Verify OTP</button>
+            <p id="otpMsg"></p>
+        </div>
+    </div>
+
+    <!-- Success -->
+    <div id="successBox" class="hidden">
+        <h3 class="success">Login Successful</h3>
+        <p>Welcome to your secure banking dashboard</p>
+    </div>
+    <div><button onclick="logout()">Logout</button></div>
+</div>
+
+<script>
+let currentOTP = null;
+
+// 🔐 LOGIN
+function login() {
+    let user = document.getElementById("username").value;
+    let pass = document.getElementById("password").value;
+
+    fetch("http://localhost:8080/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            username: user,
+            password: pass
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === "success") {
+            document.getElementById("loginMsg").innerHTML = "Password Verified";
+            document.getElementById("otpBox").classList.remove("hidden");
+
+            currentOTP = data.otp;
+            alert("Your OTP is: " + currentOTP); // simulation
+        } else {
+            document.getElementById("loginMsg").innerHTML = "Invalid Credentials";
+        }
+    });
+}
+
+// 🔐 OTP VERIFY
+function verifyOTP() {
+    let otp = document.getElementById("otpInput").value;
+
+    fetch("http://localhost:8080/verify-otp", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            otp: parseInt(otp)
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === "success") {
+            document.getElementById("successBox").classList.remove("hidden");
+            loadDashboard();
+        } else {
+            document.getElementById("otpMsg").innerHTML = "Wrong OTP";
+        }
+    });
+}
+
+// 💰 LOAD DASHBOARD
+function loadDashboard() {
+    document.getElementById("successBox").innerHTML = `
+        <h3>Welcome</h3>
+        <button onclick="checkBalance()">Check Balance</button>
+        <button onclick="deposit()">Deposit</button>
+        <button onclick="withdraw()">Withdraw</button>
+        <p id="result"></p>
+    `;
+}
+
+// 💰 CHECK BALANCE
+function checkBalance() {
+    fetch("http://localhost:8080/balance")
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("result").innerHTML = "Balance: " + data;
+    });
+}
+
+// 💰 DEPOSIT
+function deposit() {
+    let amount = prompt("Enter amount to deposit:");
+
+    fetch("http://localhost:8080/deposit", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            amount: parseFloat(amount)
+        })
+    })
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("result").innerHTML = data;
+    });
+}
+
+// 💰 WITHDRAW
+function withdraw() {
+    let amount = prompt("Enter amount to withdraw:");
+
+    fetch("http://localhost:8080/withdraw", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            amount: parseFloat(amount)
+        })
+    })
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("result").innerHTML = data;
+    });
+}
+function logout() {
+    fetch("/logout", { method: "POST" })
+    .then(() => {
+        window.location.href = "/";
+    });
+}
+</script>
+</body>
+</html>
